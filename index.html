@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>envisioning — Low-Level Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#c0392b;
+  --red-bright:#e74c3c;
+  --red-dim:#7a1f15;
+  --bg:#0a0404;
+  --bg2:#0f0606;
+  --bg3:#140808;
+  --card:#130707;
+  --border:#2a1010;
+  --text:#e8e0e0;
+  --text-dim:#8a7070;
+  --text-mid:#b09090;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Syne',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden;cursor:none}
+
+/* Custom cursor */
+.cursor{position:fixed;width:10px;height:10px;background:var(--red-bright);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s;mix-blend-mode:screen}
+.cursor-ring{position:fixed;width:32px;height:32px;border:1px solid var(--red-dim);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .15s,width .2s,height .2s}
+body:hover .cursor-ring{opacity:1}
+
+/* Noise overlay */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9990;opacity:.4}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--red-dim);border-radius:2px}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;padding:1.25rem 4rem;border-bottom:1px solid transparent;transition:all .3s}
+nav.scrolled{background:rgba(10,4,4,.85);backdrop-filter:blur(12px);border-color:var(--border)}
+.nav-logo{font-family:var(--mono);font-size:.85rem;color:var(--red-bright);letter-spacing:.1em}
+.nav-links{display:flex;gap:2.5rem}
+.nav-links a{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);text-decoration:none;letter-spacing:.08em;text-transform:uppercase;transition:color .2s;position:relative}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;background:var(--red-bright);transition:width .2s}
+.nav-links a:hover{color:var(--text)}
+.nav-links a:hover::after{width:100%}
+
+/* HERO */
+.hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;padding:8rem 4rem 4rem;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;top:-20%;right:-10%;width:600px;height:600px;background:radial-gradient(circle,rgba(192,57,43,.15) 0%,transparent 70%);pointer-events:none}
+.hero-tag{display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--red-dim);padding:.35rem .9rem;border-radius:2px;font-family:var(--mono);font-size:.72rem;color:var(--red-bright);letter-spacing:.15em;text-transform:uppercase;margin-bottom:1.5rem;animation:fadeUp .6s ease both}
+.hero-tag::before{content:'>';color:var(--red-bright)}
+.hero h1{font-size:clamp(3rem,6vw,5.5rem);font-weight:800;line-height:1.0;letter-spacing:-.02em;animation:fadeUp .6s .1s ease both}
+.hero h1 span{color:var(--red-bright)}
+.hero-sub{font-family:var(--mono);font-size:.9rem;color:var(--text-mid);line-height:1.7;margin-top:1.25rem;max-width:480px;animation:fadeUp .6s .2s ease both}
+.hero-sub b{color:var(--text)}
+.hero-sub span{color:var(--red-bright)}
+.hero-btns{display:flex;gap:1rem;margin-top:2rem;animation:fadeUp .6s .3s ease both}
+.btn-primary{display:inline-flex;align-items:center;gap:.5rem;background:var(--red);color:#fff;padding:.75rem 1.75rem;font-family:var(--mono);font-size:.78rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border:none;cursor:none;transition:background .2s,transform .15s}
+.btn-primary:hover{background:var(--red-bright);transform:translateY(-2px)}
+.btn-secondary{display:inline-flex;align-items:center;gap:.5rem;background:transparent;color:var(--text-dim);padding:.75rem 1.75rem;font-family:var(--mono);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border:1px solid var(--border);cursor:none;transition:all .2s}
+.btn-secondary:hover{border-color:var(--red-dim);color:var(--text)}
+.hero-socials{display:flex;gap:.75rem;margin-top:1.5rem;animation:fadeUp .6s .4s ease both}
+.social-btn{width:38px;height:38px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-dim);text-decoration:none;font-size:1rem;transition:all .2s;cursor:none}
+.social-btn:hover{border-color:var(--red-bright);color:var(--red-bright)}
+
+/* Code block */
+.code-block{background:#0d0505;border:1px solid var(--border);border-radius:4px;overflow:hidden;animation:fadeUp .6s .2s ease both;position:relative}
+.code-block::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(192,57,43,.05) 0%,transparent 60%);pointer-events:none}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;border-bottom:1px solid var(--border)}
+.code-dots{display:flex;gap:.4rem}
+.code-dots span{width:10px;height:10px;border-radius:50%}
+.code-dots span:nth-child(1){background:#ff5f57}
+.code-dots span:nth-child(2){background:#febc2e}
+.code-dots span:nth-child(3){background:#28c840}
+.code-filename{font-family:var(--mono);font-size:.72rem;color:var(--text-dim)}
+.code-filename::before{content:'● ';color:var(--red-bright)}
+.code-body{padding:1.5rem;font-family:var(--mono);font-size:.82rem;line-height:1.9}
+.code-body .ln{color:#3a2020;margin-right:1.25rem;user-select:none;display:inline-block;width:1.5rem;text-align:right}
+.kw{color:#c0392b}
+.str{color:#e67e22}
+.val{color:#27ae60}
+.prop{color:#e8e0e0}
+.comment{color:#3a2020}
+.type-cursor{display:inline-block;width:2px;height:.9em;background:var(--red-bright);vertical-align:middle;animation:blink 1s infinite}
+
+/* SECTIONS */
+section{padding:6rem 4rem;position:relative}
+.section-label{display:inline-flex;align-items:center;gap:.75rem;font-family:var(--mono);font-size:.72rem;color:var(--red-bright);letter-spacing:.15em;text-transform:uppercase;margin-bottom:1rem}
+.section-label::before{content:'';display:inline-block;width:20px;height:1px;background:var(--red-bright)}
+.section-title{font-size:clamp(2rem,4vw,3rem);font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.section-title span{color:var(--red-bright)}
+
+/* ABOUT */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;margin-top:3rem}
+.about-quote{border-left:2px solid var(--red-bright);padding-left:1.5rem;font-family:var(--mono);font-size:.95rem;color:var(--text-mid);line-height:1.9;font-style:italic}
+.about-stats{display:flex;gap:3rem;margin-top:2.5rem}
+.stat{border-top:1px solid var(--border);padding-top:1rem}
+.stat-num{font-size:2.5rem;font-weight:800;color:var(--red-bright);line-height:1}
+.stat-num sup{font-size:1rem}
+.stat-label{font-family:var(--mono);font-size:.68rem;color:var(--text-dim);letter-spacing:.1em;text-transform:uppercase;margin-top:.35rem}
+.about-right{display:flex;flex-direction:column;gap:1rem}
+.about-card{background:var(--card);border:1px solid var(--border);padding:1.25rem 1.5rem;border-radius:2px;font-family:var(--mono);font-size:.82rem;color:var(--text-mid);line-height:1.7;transition:border-color .2s}
+.about-card:hover{border-color:var(--red-dim)}
+.about-card strong{color:var(--red-bright);display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4rem}
+
+/* SKILLS */
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1px;background:var(--border);margin-top:3rem;border:1px solid var(--border)}
+.skill-item{background:var(--bg);padding:1.5rem;display:flex;align-items:flex-start;gap:1rem;transition:background .2s}
+.skill-item:hover{background:var(--card)}
+.skill-icon{color:var(--red-bright);font-size:1.1rem;margin-top:.1rem;flex-shrink:0}
+.skill-name{font-weight:600;font-size:.92rem;margin-bottom:.25rem}
+.skill-desc{font-family:var(--mono);font-size:.75rem;color:var(--text-dim);line-height:1.6}
+
+/* PROJECTS */
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem;margin-top:3rem}
+.project-card{background:var(--card);border:1px solid var(--border);padding:2rem;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;cursor:none}
+.project-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.project-card:hover{border-color:var(--red-dim);transform:translateY(-4px)}
+.project-card:hover::before{transform:scaleX(1)}
+.project-num{font-family:var(--mono);font-size:.72rem;color:var(--red-bright);letter-spacing:.1em;margin-bottom:1rem}
+.project-name{font-size:1.15rem;font-weight:700;margin-bottom:.75rem}
+.project-desc{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);line-height:1.7;margin-bottom:1.25rem}
+.project-tags{display:flex;flex-wrap:wrap;gap:.4rem}
+.tag{font-family:var(--mono);font-size:.68rem;border:1px solid var(--red-dim);color:var(--red-bright);padding:.2rem .6rem;letter-spacing:.05em}
+
+/* TIMELINE */
+.timeline{position:relative;margin-top:3rem;padding-left:2rem}
+.timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--border)}
+.tl-item{position:relative;padding-left:2.5rem;padding-bottom:3rem}
+.tl-item:last-child{padding-bottom:0}
+.tl-dot{position:absolute;left:-2rem;top:.2rem;width:16px;height:16px;border:2px solid var(--red-bright);background:var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.tl-dot::after{content:'';width:6px;height:6px;background:var(--red-bright);border-radius:50%}
+.tl-date{font-family:var(--mono);font-size:.72rem;color:var(--red-bright);letter-spacing:.1em;margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+.tl-date::before{content:'◆';font-size:.5rem}
+.tl-card{background:var(--card);border:1px solid var(--border);padding:1.75rem;border-radius:2px}
+.tl-title{font-size:1.1rem;font-weight:700;margin-bottom:.4rem}
+.tl-sub{font-family:var(--mono);font-size:.78rem;color:var(--red-bright);margin-bottom:1rem}
+.tl-list{list-style:none;display:flex;flex-direction:column;gap:.5rem}
+.tl-list li{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);padding-left:1.25rem;position:relative;line-height:1.6}
+.tl-list li::before{content:'›';position:absolute;left:0;color:var(--red-bright)}
+
+/* CONTACT */
+.contact-wrap{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;margin-top:3rem}
+.contact-info{display:flex;flex-direction:column;gap:1.5rem}
+.contact-line{display:flex;align-items:center;gap:1rem;font-family:var(--mono);font-size:.85rem;color:var(--text-mid)}
+.contact-line span:first-child{color:var(--red-bright);font-size:1.1rem}
+.contact-desc{font-family:var(--mono);font-size:.88rem;color:var(--text-dim);line-height:1.8;border-left:2px solid var(--red-dim);padding-left:1.25rem}
+
+/* FOOTER */
+footer{padding:2rem 4rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+footer p{font-family:var(--mono);font-size:.72rem;color:var(--text-dim)}
+footer span{color:var(--red-bright)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<nav id="nav">
+  <div class="nav-logo">env.exe</div>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#skills">Skills</a>
+    <a href="#projects">Projects</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-left">
+    <div class="hero-tag">Low-Level Developer</div>
+    <h1>Building at the<br><span>Bare Metal</span><br>Layer</h1>
+    <p class="hero-sub">I'm <b>envisioning</b>, an <span>18 y/o</span> systems developer specializing in reverse engineering, security research, and low-level C++/Assembly. I also build sophisticated Discord bots.</p>
+    <div class="hero-socials">
+      <a href="#" class="social-btn" title="GitHub">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+      </a>
+      <a href="#" class="social-btn" title="Discord">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.056a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+      </a>
+    </div>
+    <div class="hero-btns">
+      <a href="#contact" class="btn-primary">Get In Touch ›</a>
+      <a href="#projects" class="btn-secondary">View Projects</a>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <div class="code-dots"><span></span><span></span><span></span></div>
+      <div class="code-filename">envisioning.cpp</div>
+    </div>
+    <div class="code-body">
+      <div><span class="ln">01</span><span class="kw">const</span> <span class="prop">developer</span> = {</div>
+      <div><span class="ln">02</span>  <span class="prop">alias</span>: <span class="str">'envisioning'</span>,</div>
+      <div><span class="ln">03</span>  <span class="prop">age</span>: <span class="val">18</span>,</div>
+      <div><span class="ln">04</span>  <span class="prop">focus</span>: <span class="str">'Systems & Reverse Eng.'</span>,</div>
+      <div><span class="ln">05</span>  <span class="prop">languages</span>: [</div>
+      <div><span class="ln">06</span>    <span class="str">'C++'</span>, <span class="str">'Python'</span>, <span class="str">'Lua'</span>, <span class="str">'ASM'</span></div>
+      <div><span class="ln">07</span>  ],</div>
+      <div><span class="ln">08</span>  <span class="prop">passionate</span>: <span class="val">true</span>,</div>
+      <div><span class="ln">09</span>  <span class="prop">status</span>: <span class="str">'open_to_work'</span></div>
+      <div><span class="ln">10</span>};</div>
+      <div>&nbsp;</div>
+      <div><span class="ln">12</span><span class="prop">developer</span>.<span class="kw">ship</span>();<span class="type-cursor"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <div class="section-label">Discovery</div>
+    <h2 class="section-title">About <span>The Developer</span></h2>
+  </div>
+  <div class="about-grid reveal">
+    <div>
+      <p class="about-quote">
+        18 y/o low-level developer obsessed with how things work at the machine level. I reverse engineer software, write tools in C++ and Assembly, and build custom Discord bots with full economy systems, automation, and database backends.
+      </p>
+      <div class="about-stats">
+        <div class="stat">
+          <div class="stat-num">3<sup>+</sup></div>
+          <div class="stat-label">Projects Shipped</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">4</div>
+          <div class="stat-label">Languages</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">∞</div>
+          <div class="stat-label">Hours Debugging</div>
+        </div>
+      </div>
+    </div>
+    <div class="about-right">
+      <div class="about-card"><strong>Specialty</strong>Reverse engineering, memory analysis, Windows internals, and binary tooling at the lowest levels of the stack.</div>
+      <div class="about-card"><strong>Also builds</strong>Feature-rich Discord bots with custom economies, assignment boards, auto-promotion systems, and PostgreSQL backends.</div>
+      <div class="about-card"><strong>Currently</strong>Exploring kernel concepts, driver structure, and expanding into security research and vulnerability analysis.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills" style="background:var(--bg2)">
+  <div class="reveal">
+    <div class="section-label">Arsenal</div>
+    <h2 class="section-title">Technical <span>Skills</span></h2>
+  </div>
+  <div class="skills-grid reveal">
+    <div class="skill-item">
+      <div class="skill-icon">⚙</div>
+      <div><div class="skill-name">Reverse Engineering</div><div class="skill-desc">Static & dynamic analysis of binaries. Disassembly, decompilation, and behavioral analysis.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🔬</div>
+      <div><div class="skill-name">Memory Analysis</div><div class="skill-desc">x64dbg, WinDbg, breakpoints, register inspection, heap and stack analysis.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🪟</div>
+      <div><div class="skill-name">Windows Internals</div><div class="skill-desc">Processes, threads, virtual memory, handles, and the NT executive layer.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">⚡</div>
+      <div><div class="skill-name">C++ Systems</div><div class="skill-desc">Low-level systems programming, performance optimization, RAII, and STL internals.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🐍</div>
+      <div><div class="skill-name">Python Automation</div><div class="skill-desc">Tooling, scripting, automation pipelines, and Discord bot development with asyncpg.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🌙</div>
+      <div><div class="skill-name">Lua Scripting</div><div class="skill-desc">Game engine integration, embedded scripting, and sandboxed execution environments.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">📟</div>
+      <div><div class="skill-name">x86/x64 Assembly</div><div class="skill-desc">Calling conventions, stack frames, SIMD basics, and hand-written routines.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">📦</div>
+      <div><div class="skill-name">Binary Formats</div><div class="skill-desc">PE parsing, section headers, import tables, relocations, and custom loaders.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🌐</div>
+      <div><div class="skill-name">Networking</div><div class="skill-desc">Fundamentals, packet inspection, socket programming, and protocol analysis.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🤖</div>
+      <div><div class="skill-name">Discord Bots</div><div class="skill-desc">Full-featured bots with economies, forums, slash commands, PostgreSQL, and persistent views.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🛡</div>
+      <div><div class="skill-name">Kernel Concepts</div><div class="skill-desc">Basic kernel architecture, driver structure, IOCTL communication, and ring 0/3 boundary.</div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-icon">🗄</div>
+      <div><div class="skill-name">Databases</div><div class="skill-desc">PostgreSQL, asyncpg, schema design, migrations, and query optimization.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="reveal">
+    <div class="section-label">Work</div>
+    <h2 class="section-title">Featured <span>Projects</span></h2>
+  </div>
+  <div class="projects-grid reveal">
+    <div class="project-card">
+      <div class="project-num">01 — Systems</div>
+      <div class="project-name">Custom PE Loader</div>
+      <div class="project-desc">Manually maps and loads PE executables in memory without invoking the Windows OS loader. Handles relocations, import resolution, and section mapping from scratch.</div>
+      <div class="project-tags"><span class="tag">C++</span><span class="tag">WinAPI</span><span class="tag">PE Format</span><span class="tag">Assembly</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">02 — Tools</div>
+      <div class="project-name">Memory Scanner</div>
+      <div class="project-desc">Finds and tracks dynamic memory values in running processes. Supports multi-level pointer scanning, value freezing, and real-time monitoring of memory regions.</div>
+      <div class="project-tags"><span class="tag">C++</span><span class="tag">WinAPI</span><span class="tag">Memory</span><span class="tag">x64dbg</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">03 — Debugger</div>
+      <div class="project-name">Mini Debugger</div>
+      <div class="project-desc">A custom debugger with software breakpoints, single-step execution, register inspection, and memory read/write. Built on Windows debug API without external libraries.</div>
+      <div class="project-tags"><span class="tag">C++</span><span class="tag">Debug API</span><span class="tag">Assembly</span><span class="tag">WinAPI</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">04 — Discord</div>
+      <div class="project-name">Covenant Bot</div>
+      <div class="project-desc">Full-featured guild management bot with a custom Cinder economy, assignment board, auto-promotions, treasury shop, gank alerts, event system, and PostgreSQL backend.</div>
+      <div class="project-tags"><span class="tag">Python</span><span class="tag">discord.py</span><span class="tag">PostgreSQL</span><span class="tag">asyncpg</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" style="background:var(--bg2)">
+  <div class="reveal">
+    <div class="section-label">Reach Out</div>
+    <h2 class="section-title">Get In <span>Touch</span></h2>
+  </div>
+  <div class="contact-wrap reveal">
+    <div>
+      <p class="contact-desc">Open to freelance work, collaborations, and interesting projects. Whether you need a Discord bot, a low-level tool, or just want to talk systems — reach out.</p>
+      <div class="contact-info" style="margin-top:2rem">
+        <div class="contact-line"><span>◈</span><span>Discord: envisioning</span></div>
+        <div class="contact-line"><span>◈</span><span>Available for freelance</span></div>
+        <div class="contact-line"><span>◈</span><span>Response within 24hrs</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <a href="#" class="btn-primary" style="width:fit-content">Message on Discord ›</a>
+      <a href="#" class="btn-secondary" style="width:fit-content">View GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2026 <span>envisioning</span> — Built from scratch</p>
+  <p>Low-level developer <span>·</span> Systems <span>·</span> Reverse Engineering</p>
+</footer>
+
+<script>
+// Cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  setTimeout(() => {
+    ring.style.left = e.clientX + 'px';
+    ring.style.top = e.clientY + 'px';
+  }, 60);
+});
+document.querySelectorAll('a,button').forEach(el => {
+  el.addEventListener('mouseenter', () => { ring.style.width='48px'; ring.style.height='48px'; ring.style.borderColor='var(--red-bright)'; });
+  el.addEventListener('mouseleave', () => { ring.style.width='32px'; ring.style.height='32px'; ring.style.borderColor='var(--red-dim)'; });
+});
+
+// Nav scroll
+window.addEventListener('scroll', () => {
+  document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// Reveal on scroll
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.1 });
+reveals.forEach(r => obs.observe(r));
+</script>
+</body>
+</html>
